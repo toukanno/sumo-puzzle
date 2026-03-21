@@ -1,1 +1,83 @@
-<\!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>相撲力士を並べるパズルゲーム</title><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Noto Sans JP',sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem}h1{font-size:2.5rem;margin-bottom:.5rem}.sub{color:#94a3b8;margin-bottom:2rem}.badge{display:inline-block;padding:.4rem 1rem;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.3);border-radius:999px;color:#38bdf8;font-size:.85rem;margin-bottom:1.5rem}.desc{max-width:400px;color:#94a3b8;line-height:1.8}.wip{margin-top:2rem;padding:1rem 2rem;background:rgba(255,255,255,.05);border-radius:8px;font-size:.85rem;color:#64748b}</style></head><body><div style="font-size:4rem;margin-bottom:1rem">🚧</div><h1>🏋 相撲パズル 相撲力士を並べるパズルゲーム</h1><p class="sub">sumo-puzzle</p><div class="badge">開発中</div><p class="desc">このアプリは現在開発中です。もうすぐ遊べるようになります！</p><div class="wip">🛠 Under Construction — Coming Soon</div></body></html>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>相撲パズル</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:linear-gradient(135deg,#1a0a00,#3d1c00,#1a0a00);color:#e2e8f0;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:1rem}
+h1{font-size:1.6rem;margin:.5rem 0;color:#f5c542;text-shadow:0 2px 8px rgba(245,197,66,.3)}
+.info-bar{display:flex;gap:1.5rem;margin:.5rem 0;font-size:.9rem;color:#d4a54a}
+.board-wrap{position:relative;margin:1rem 0}
+.board{display:grid;gap:2px;background:rgba(0,0,0,.3);border-radius:12px;padding:4px;border:3px solid #8b6914}
+.cell{width:56px;height:56px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.8rem;cursor:pointer;transition:all .2s;user-select:none;position:relative}
+.cell.ring{background:linear-gradient(135deg,#d4a24a22,#f5e6c822)}
+.cell.outside{background:rgba(0,0,0,.4)}
+.cell.player{animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 8px rgba(100,200,255,.4)}50%{box-shadow:0 0 20px rgba(100,200,255,.7)}}
+.cell.selected{box-shadow:0 0 0 3px #6366f1 !important;background:rgba(99,102,241,.15)!important}
+.cell.highlight{background:rgba(255,255,100,.15)!important;cursor:pointer}
+.cell.highlight:hover{background:rgba(255,255,100,.3)!important}
+.controls{display:flex;gap:.5rem;margin:.5rem 0;flex-wrap:wrap;justify-content:center}
+.btn{background:linear-gradient(135deg,#8b6914,#d4a24a);border:none;color:#1a0a00;padding:.5rem 1.2rem;border-radius:10px;cursor:pointer;font-size:.85rem;font-weight:bold;transition:all .2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(212,162,74,.4)}
+.btn:active{transform:scale(.95)}
+.msg{text-align:center;font-size:.9rem;min-height:2.5rem;color:#d4a54a;margin:.5rem 0;line-height:1.4}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:10;animation:fadeIn .3s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal-box{background:linear-gradient(135deg,#2d1a00,#4d2c00);border:2px solid #d4a24a;border-radius:16px;padding:2rem;text-align:center;max-width:320px;animation:scaleIn .3s}
+@keyframes scaleIn{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-box h2{color:#f5c542;margin-bottom:.5rem}
+.legend{display:flex;gap:1rem;justify-content:center;font-size:.75rem;color:#94a3b8;margin:.5rem 0;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:.3rem}
+</style>
+</head>
+<body>
+<h1>相撲パズル</h1>
+<div class="info-bar"><span id="levelInfo">場所: 1</span><span id="moveInfo">手数: 0</span><span id="pushInfo">押出: 0/0</span></div>
+<div class="legend"><span>🟤 あなた</span><span>🔴 敵力士</span><span>⬜ 土俵外</span></div>
+<div class="msg" id="msg">力士を選んで移動先をタップ。敵を土俵外に押し出せ！</div>
+<div class="board-wrap"><div class="board" id="board"></div></div>
+<div class="controls">
+  <button class="btn" onclick="resetLevel()">やり直す</button>
+  <button class="btn" onclick="showHelp()">遊び方</button>
+</div>
+<div id="modal"></div>
+<script>
+const LEVELS=[
+  {size:5,ring:[[1,1],[1,2],[1,3],[2,1],[2,2],[2,3],[3,1],[3,2],[3,3]],player:[[2,2]],enemies:[[1,2]],target:1},
+  {size:5,ring:[[1,1],[1,2],[1,3],[2,0],[2,1],[2,2],[2,3],[2,4],[3,1],[3,2],[3,3]],player:[[2,2]],enemies:[[1,2],[2,1]],target:2},
+  {size:6,ring:[[1,1],[1,2],[1,3],[1,4],[2,1],[2,2],[2,3],[2,4],[3,1],[3,2],[3,3],[3,4],[4,1],[4,2],[4,3],[4,4]],player:[[3,2]],enemies:[[1,2],[2,3],[2,1]],target:3},
+  {size:6,ring:[[1,1],[1,2],[1,3],[1,4],[2,1],[2,2],[2,3],[2,4],[3,1],[3,2],[3,3],[3,4],[4,1],[4,2],[4,3],[4,4]],player:[[2,2],[3,3]],enemies:[[1,2],[1,3],[2,4],[4,2]],target:4},
+  {size:7,ring:[[1,1],[1,2],[1,3],[1,4],[1,5],[2,1],[2,2],[2,3],[2,4],[2,5],[3,1],[3,2],[3,3],[3,4],[3,5],[4,1],[4,2],[4,3],[4,4],[4,5],[5,1],[5,2],[5,3],[5,4],[5,5]],player:[[3,3],[3,1]],enemies:[[1,3],[2,2],[2,4],[4,2],[4,4]],target:5}
+];
+let lvl=0,moves=0,pushed=0,grid=[],players=[],enemies=[],selected=null,target=0,sz=0;
+const ringSet=new Set();
+function key(r,c){return r+','+c}
+function inRing(r,c){return ringSet.has(key(r,c))}
+function inBounds(r,c){return r>=0&&r<sz&&c>=0&&c<sz}
+function entityAt(r,c){const pi=players.findIndex(p=>p[0]===r&&p[1]===c);if(pi>=0)return{type:'player',idx:pi};const ei=enemies.findIndex(e=>e[0]===r&&e[1]===c);if(ei>=0)return{type:'enemy',idx:ei};return null}
+function loadLevel(){const L=LEVELS[lvl];sz=L.size;target=L.target;pushed=0;moves=0;selected=null;ringSet.clear();L.ring.forEach(([r,c])=>ringSet.add(key(r,c)));players=L.player.map(p=>[...p]);enemies=L.enemies.map(e=>[...e]);render()}
+function render(){const b=document.getElementById('board');b.style.gridTemplateColumns=`repeat(${sz},56px)`;let html='';for(let r=0;r<sz;r++)for(let c=0;c<sz;c++){const ir=inRing(r,c);const ent=entityAt(r,c);let cls=ir?'cell ring':'cell outside';let ch='';if(ent){if(ent.type==='player'){ch='🟤';cls+=' player';if(selected!==null&&selected===ent.idx)cls+=' selected';}else{ch='🔴';}}
+if(selected!==null&&!ent){const p=players[selected];const dr=r-p[0],dc=c-p[1];if(Math.abs(dr)+Math.abs(dc)===1&&inRing(r,c))cls+=' highlight';}
+html+=`<div class="${cls}" data-r="${r}" data-c="${c}">${ch}</div>`;}
+b.innerHTML=html;b.querySelectorAll('.cell').forEach(cell=>{cell.addEventListener('click',()=>onCellClick(+cell.dataset.r,+cell.dataset.c))});
+document.getElementById('levelInfo').textContent=`場所: ${lvl+1}`;
+document.getElementById('moveInfo').textContent=`手数: ${moves}`;
+document.getElementById('pushInfo').textContent=`押出: ${pushed}/${target}`}
+function onCellClick(r,c){const ent=entityAt(r,c);if(ent&&ent.type==='player'){selected=selected===ent.idx?null:ent.idx;render();return}
+if(selected===null)return;const p=players[selected];const dr=r-p[0],dc=c-p[1];if(Math.abs(dr)+Math.abs(dc)!==1)return;if(!inRing(r,c)){selected=null;render();return}
+const tgt=entityAt(r,c);if(tgt&&tgt.type==='enemy'){const nr=r+dr,nc=c+dc;const behind=entityAt(nr,nc);if(behind)return;if(!inRing(nr,nc)||!inBounds(nr,nc)){enemies.splice(tgt.idx,1);pushed++;moves++;setMsg('💥 押し出した！');if(pushed>=target){setTimeout(()=>winLevel(),400)}selected=null;render();return}
+enemies[tgt.idx]=[nr,nc];p[0]=r;p[1]=c;moves++;selected=null;render();return}
+if(!tgt){p[0]=r;p[1]=c;moves++;selected=null;render()}}
+function setMsg(t){document.getElementById('msg').textContent=t}
+function winLevel(){if(lvl<LEVELS.length-1){showModal('勝利！','白星！ '+moves+'手で押し出した！','次の場所へ',()=>{lvl++;loadLevel();closeModal()})}else{showModal('全場所制覇！','全'+LEVELS.length+'場所を制覇！おめでとう！','最初から',()=>{lvl=0;loadLevel();closeModal()})}}
+function showModal(title,text,btnText,fn){document.getElementById('modal').innerHTML=`<div class="modal"><div class="modal-box"><div style="font-size:3rem;margin-bottom:.5rem">🏆</div><h2>${title}</h2><p style="color:#d4a54a;margin:.8rem 0">${text}</p><button class="btn" id="modalBtn">${btnText}</button></div></div>`;document.getElementById('modalBtn').onclick=fn}
+function closeModal(){document.getElementById('modal').innerHTML=''}
+function resetLevel(){loadLevel();setMsg('力士を選んで移動先をタップ。敵を土俵外に押し出せ！')}
+function showHelp(){showModal('遊び方','🟤をタップで選択、隣のマスへ移動。\n🔴を押して土俵外(灰色)に落とせ！\n全ての敵を押し出せば勝ち！','わかった',closeModal)}
+loadLevel();
+</script>
+</body>
+</html>
